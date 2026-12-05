@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#ffd400" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Olhar ao Vivo" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./pwa-192.png" />
+  <link rel="icon" type="image/svg+xml" href="./pwa-192.svg" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./pwa-192.png" />
+  <link rel="apple-touch-icon" sizes="512x512" href="./pwa-512.png" /> <title>Olhar ao Vivo — IBRTEC Acessibilidade Visual</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --panel: #111111;
+      --accent: #ffd400;
+      --accent-text: #000000;
+      --text: #ffffff;
+      --muted: #cccccc;
+      --danger: #ff3b30;
+      --ok: #34c759;
+      --border: #ffd400;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      background: #000000;
+      background: var(--bg);
+      color: #ffffff;
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 100vh;
+    }
+
+    .brand-header,
+    .modes,
+    .status-bar,
+    .capture-area,
+    .actions,
+    details.settings summary,
+    .save-btn,
+    .test-btn,
+    .install-btn {
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .brand-header {
+      background: #111111;
+      background: var(--panel);
+      border: 1px solid #333333;
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-left {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      height: 36px;
+      width: auto;
+      max-width: 120px;
+      object-fit: contain;
+      border-radius: 6px;
+      background: #ffffff;
+      padding: 2px 4px;
+    }
+
+    .brand-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: #ffd400;
+      color: var(--accent);
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: #cccccc;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .modes {
+      display: -ms-grid;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .mode-btn {
+      background: #111111;
+      background: var(--panel);
+      color: #ffffff;
+      color: var(--text);
+      border: 2px solid #444444;
+      border-radius: 12px;
+      padding: 14px 8px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      min-height: 60px;
+    }
+
+    .mode-btn.active {
+      background: #ffd400;
+      background: var(--accent);
+      color: #000000;
+      color: var(--accent-text);
+      border-color: #ffd400;
+      border-color: var(--accent);
+    }
+
+    .status-bar {
+      background: #111111;
+      background: var(--panel);
+      border: 1px solid #333333;
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      -webkit-align-items: center;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      background: #34c759;
+      background: var(--ok);
+      color: #000000;
+      white-space: nowrap;
+    }
+
+    .badge.busy { background: #ffd400; color: #000000; }
+    .badge.error { background: #ff3b30; color: #ffffff; }
+
+    .capture-area {
+      position: relative;
+      width: 100%;
+      min-height: 290px;
+      height: 44vh;
+      background: #0a0a0a;
+      border: 3px solid #ffd400;
+      border-color: var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      cursor: pointer;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-justify-content: flex-end;
+      justify-content: flex-end;
+    }
+
+    video {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+    }
+
+    canvas {
+      display: none;
+    }
+
+    .overlay-text {
+      position: relative;
+      z-index: 2;
+      background: rgba(0, 0, 0, 0.88);
+      background: linear-gradient(to top, rgba(0,0,0,0.95) 65%, rgba(0,0,0,0.48) 100%);
+      padding: 18px 16px;
+    }
+
+    .overlay-title {
+      color: #ffd400;
+      color: var(--accent);
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin: 0 0 6px 0;
+    }
+
+    .overlay-desc {
+      margin: 0;
+      font-size: 1.12rem;
+      line-height: 1.45;
+      color: #ffffff;
+      color: var(--text);
+    }
+
+    .actions {
+      display: -ms-grid;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .action-btn {
+      background: #111111;
+      background: var(--panel);
+      color: #ffd400;
+      color: var(--accent);
+      border: 2px solid #ffd400;
+      border-color: var(--accent);
+      border-radius: 12px;
+      padding: 16px 8px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 62px;
+    }
+
+    .action-btn:active {
+      background: #ffd400;
+      color: #000000;
+    }
+
+    .install-btn {
+      display: none;
+      width: 100%;
+      background: #ffd400;
+      color: #000000;
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    details.settings {
+      background: #111111;
+      background: var(--panel);
+      border: 1px solid #333333;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 48px;
+    }
+
+    details.settings summary {
+      color: #ffd400;
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .settings-body {
+      margin-top: 14px;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    label {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    input[type="password"],
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #555555;
+      background: #000000;
+      color: #ffffff;
+      font-size: 1rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 32px;
+    }
+
+    .checkbox-row {
+      -webkit-flex-direction: row;
+      flex-direction: row;
+      -webkit-align-items: center;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      padding: 6px 0;
+    }
+
+    .checkbox-row input {
+      width: 22px;
+      height: 22px;
+      accent-color: #ffd400;
+    }
+
+    .btn-row {
+      display: -ms-grid;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .save-btn {
+      background: #ffd400;
+      color: #000000;
+      border: none;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .test-btn {
+      background: #1c1c1e;
+      color: #ffd400;
+      border: 2px solid #ffd400;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="brand-header" aria-label="Identificação do aplicativo">
+    <div class="brand-left">
+      <img id="ibrtecLogo" class="brand-logo" src="./logo-ibrtec.png" alt="Logomarca IBRTEC" />
+      <div>
+        <p class="brand-title">Olhar ao Vivo</p>
+        <p class="brand-sub">IBRTEC • Acessibilidade Visual</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="modes" role="tablist" aria-label="Modos de leitura">
+    <button class="mode-btn active" data-mode="ambiente" aria-selected="true">Ambiente e Objetos</button>
+    <button class="mode-btn" data-mode="rotulo" aria-selected="false">Rótulo Rápido</button>
+    <button class="mode-btn" data-mode="documento" aria-selected="false">Documentos</button>
+  </div>
+
+  <div class="status-bar" aria-live="polite">
+    <span id="statusText">Modo: Ambiente e Objetos — Pronto</span>
+    <span id="statusBadge" class="badge">PRONTO</span>
+  </div>
+
+  <main id="captureArea" class="capture-area" role="button" tabindex="0" aria-label="Área da câmera. Toque para capturar e descrever.">
+    <video id="video" autoplay playsinline webkit-playsinline muted></video>
+    <canvas id="canvas"></canvas>
+    <div class="overlay-text">
+      <h1 id="resultTitle" class="overlay-title">Toque na tela (Ambiente e Objetos)</h1>
+      <p id="resultDesc" class="overlay-desc">Aponte a câmera e toque no centro da tela para ouvir a descrição.</p>
+    </div>
+  </main>
+
+  <div class="actions">
+    <button id="btnRepeat" class="action-btn">Repetir Voz</button>
+    <button id="btnDetail" class="action-btn">Detalhar Mais</button>
+    <button id="btnReset" class="action-btn">Nova Captura</button>
+  </div>
+
+  <button id="btnInstallPwa" class="install-btn" type="button">Instalar Olhar ao Vivo na Tela Inicial</button>
+
+  <details class="settings" id="settingsPanel">
+    <summary>▶ Configurações de API, Voz e Teste</summary>
+    <div class="settings-body">
+      <label>
+        Chave da API Gemini (salva neste navegador)
+        <input type="password" id="apiKeyInput" placeholder="Cole sua API Key do Google AI Studio" autocomplete="off" />
+      </label>
+
+      <label>
+        Modelo Multimodal
+        <select id="modelSelect">
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (rápido e recomendado)</option>
+          <option value="gemini-2.5-flash">gemini-2.5-flash (alternativo)</option>
+          <option value="gemini-2.5-pro">gemini-2.5-pro (maior precisão para textos)</option>
+        </select>
+      </label>
+
+      <label>
+        Velocidade da voz: <span id="rateValue">1.05x</span>
+        <input type="range" id="rateInput" min="0.7" max="1.5" step="0.05" value="1.05" />
+      </label>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="simModeInput" />
+        <span>Modo Simulação (testa o fluxo sem chamar a API)</span>
+      </label>
+
+      <div class="btn-row">
+        <button id="btnTestApi" class="test-btn" type="button">Testar API Agora</button>
+        <button id="btnSave" class="save-btn" type="button">Salvar Ajustes</button>
+      </div>
+    </div>
+  </details>
+
+  <script>
+    var STORAGE_KEY = "olhar_ao_vivo_cfg_v5";
+    var DEFAULT_MODEL = "gemini-3.5-flash-lite";
+    var ALLOWED_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-pro"];
+
+    var MODE_LABELS = {
+      ambiente: "Ambiente e Objetos",
+      rotulo: "Rótulo Rápido",
+      documento: "Documentos"
+    };
+
+    var PROMPTS = {
+      ambiente: {
+        short: "Você é um assistente de acessibilidade visual para pessoas cegas. Descreva em português do Brasil, de forma objetiva e em até 3 frases curtas, o que está à frente, obstáculos no caminho, degraus, portas e posição relativa (esquerda, centro, direita). Não use markdown nem asteriscos.",
+        detail: "Você é um assistente de acessibilidade visual para pessoas cegas. Dê uma descrição detalhada em português do Brasil desta imagem: disposição espacial, objetos, cores predominantes, iluminação e possíveis riscos de deslocamento. Seja claro e direto, sem markdown."
+      },
+      rotulo: {
+        short: "Você é um assistente de leitura rápida para pessoas cegas. Leia em português do Brasil o nome principal do produto, marca, tipo e informação essencial visível no rótulo ou embalagem, em até 3 frases curtas e diretas. Sem markdown.",
+        detail: "Leia todas as informações visíveis neste rótulo ou embalagem em português do Brasil: nome, marca, peso ou volume, validade, ingredientes ou instruções principais. Seja objetivo e sem markdown."
+      },
+      documento: {
+        short: "Você é um leitor de documentos para pessoas cegas. Identifique em português do Brasil que tipo de documento é este e leia o título e o resumo principal em até 3 frases curtas. Sem markdown.",
+        detail: "Transcreva e leia de forma organizada e completa em português do Brasil todo o texto visível neste documento, incluindo valores, datas e remetente, se houver. Sem markdown."
+      }
+    };
+
+    var SIM_RESPONSES = {
+      ambiente: {
+        short: "Simulação ativa. Caminho livre até cerca de um metro. À frente há uma mesa com objetos à direita e sem degraus no primeiro plano.",
+        detail: "Simulação detalhada. Ambiente interno iluminado. À esquerda há uma estante vertical; ao centro o espaço está livre para passagem; à direita há uma bancada."
+      },
+      rotulo: {
+        short: "Simulação ativa. Embalagem identificada no centro: frasco de 500 mililitros com rótulo frontal legível.",
+        detail: "Simulação detalhada. Produto de uso doméstico, conteúdo líquido de 500 mililitros, tampa fechada e texto de instruções na parte inferior do rótulo."
+      },
+      documento: {
+        short: "Simulação ativa. Folha impressa alinhada ao centro com cabeçalho e três parágrafos de texto.",
+        detail: "Simulação detalhada. Documento comercial impresso em papel branco, contendo data no canto superior direito, título centralizado e corpo de texto legível."
+      }
+    };
+
+    var state = {
+      mode: "ambiente",
+      apiKey: "",
+      model: DEFAULT_MODEL,
+      rate: 1.05,
+      simMode: false,
+      lastImageBase64: "",
+      lastText: "Aponte a câmera e toque no centro da tela para ouvir a descrição.",
+      isBusy: false
+    };
+
+    var ibrtecLogo = document.getElementById("ibrtecLogo");
+    var logoCandidates = ["./logo-ibrtec.png", "./logo_ibrtec.png", "./logo-ibrtec.jpg", "./logo-ibrtec.jpeg", "./logo-ibrtec.svg"];
+    var logoIdx = 0;
+    if (ibrtecLogo) {
+      ibrtecLogo.onerror = function () {
+        logoIdx++;
+        if (logoIdx < logoCandidates.length) {
+          ibrtecLogo.src = logoCandidates[logoIdx];
+        } else {
+          ibrtecLogo.style.display = "none";
+        }
+      };
+    }
+
+    var video = document.getElementById("video");
+    var canvas = document.getElementById("canvas");
+    var captureArea = document.getElementById("captureArea");
+    var statusText = document.getElementById("statusText");
+    var statusBadge = document.getElementById("statusBadge");
+    var resultTitle = document.getElementById("resultTitle");
+    var resultDesc = document.getElementById("resultDesc");
+    var apiKeyInput = document.getElementById("apiKeyInput");
+    var modelSelect = document.getElementById("modelSelect");
+    var rateInput = document.getElementById("rateInput");
+    var rateValue = document.getElementById("rateValue");
+    var simModeInput = document.getElementById("simModeInput");
+    var btnTestApi = document.getElementById("btnTestApi");
+    var btnSave = document.getElementById("btnSave");
+    var btnRepeat = document.getElementById("btnRepeat");
+    var btnDetail = document.getElementById("btnDetail");
+    var btnReset = document.getElementById("btnReset");
+    var btnInstallPwa = document.getElementById("btnInstallPwa");
+    var modeButtons = document.querySelectorAll(".mode-btn");
+
+    var speakTimer = null;
+    function speak(text, interrupt) {
+      if (typeof interrupt === "undefined") interrupt = true;
+      if (!("speechSynthesis" in window) || !text) return;
+      if (speakTimer) clearTimeout(speakTimer);
+
+      var triggerSpeak = function () {
+        var utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "pt-BR";
+        utter.rate = Number(state.rate) || 1.05;
+        window.speechSynthesis.speak(utter);
+      };
+
+      if (interrupt && window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+        speakTimer = setTimeout(triggerSpeak, 60);
+      } else {
+        triggerSpeak();
+      }
+    }
+
+    function vibrate(pattern) {
+      if (typeof pattern === "undefined") pattern = 50;
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    }
+
+    function setStatus(label, badgeText, badgeType) {
+      if (typeof badgeType === "undefined") badgeType = "ok";
+      statusText.textContent = "Modo: " + MODE_LABELS[state.mode] + " — " + label;
+      statusBadge.textContent = badgeText;
+      statusBadge.className = "badge" + (badgeType === "busy" ? " busy" : badgeType === "error" ? " error" : "");
+    }
+
+    function sanitizeModelName(rawModel) {
+      var clean = (rawModel || DEFAULT_MODEL).trim().replace(/^models\//i, "");
+      return ALLOWED_MODELS.indexOf(clean) !== -1 ? clean : DEFAULT_MODEL;
+    }
+
+    function loadConfig() {
+      try {
+        var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        if (typeof saved.apiKey === "string") state.apiKey = saved.apiKey.trim();
+        if (typeof saved.model === "string") state.model = sanitizeModelName(saved.model);
+        if (typeof saved.rate === "number") state.rate = saved.rate;
+        if (typeof saved.simMode === "boolean") state.simMode = saved.simMode;
+      } catch (e) {}
+
+      apiKeyInput.value = state.apiKey;
+      modelSelect.value = state.model;
+      rateInput.value = state.rate;
+      rateValue.textContent = state.rate.toFixed(2) + "x";
+      simModeInput.checked = state.simMode;
+    }
+
+    function saveConfig(announce) {
+      if (typeof announce === "undefined") announce = false;
+      state.apiKey = apiKeyInput.value.trim();
+      state.model = sanitizeModelName(modelSelect.value);
+      state.rate = parseFloat(rateInput.value) || 1.05;
+      state.simMode = simModeInput.checked;
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          apiKey: state.apiKey,
+          model: state.model,
+          rate: state.rate,
+          simMode: state.simMode
+        }));
+      } catch (e) {}
+
+      if (announce) {
+        vibrate([40, 40, 40]);
+        speak("Ajustes salvos.");
+      }
+    }
+
+    function getLegacyUserMedia(constraints) {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        return navigator.mediaDevices.getUserMedia(constraints);
+      }
+      var legacyGet = navigator.getUserMedia || navigator.webkitGetUserMedia || navigator.mozGetUserMedia;
+      if (!legacyGet) {
+        return Promise.reject(new Error("Navegador sem suporte a câmera."));
+      }
+      return new Promise(function (resolve, reject) {
+        legacyGet.call(navigator, constraints, resolve, reject);
+      });
+    }
+
+    async function initCamera() {
+      try {
+        if (video.srcObject && video.srcObject.getTracks) {
+          video.srcObject.getTracks().forEach(function (t) { t.stop(); });
+        }
+        var stream = await getLegacyUserMedia({
+          video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        video.srcObject = stream;
+        if (video.play) {
+          await video.play().catch(function () {});
+        }
+      } catch (err) {
+        try {
+          var fallbackStream = await getLegacyUserMedia({ video: true, audio: false });
+          video.srcObject = fallbackStream;
+          if (video.play) {
+            await video.play().catch(function () {});
+          }
+        } catch (err2) {
+          resultTitle.textContent = "Câmera indisponível";
+          resultDesc.textContent = "Permita o acesso à câmera nas configurações do navegador e recarregue a página.";
+          setStatus("Sem câmera", "ATENÇÃO", "error");
+          speak("Não foi possível acessar a câmera. Verifique a permissão no navegador.");
+        }
+      }
+    }
+
+    function captureFrameBase64() {
+      if (!video.videoWidth || !video.videoHeight) return "";
+      var maxDim = 1024;
+      var w = video.videoWidth;
+      var h = video.videoHeight;
+      if (w > maxDim || h > maxDim) {
+        var scale = maxDim / Math.max(w, h);
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
+      }
+      canvas.width = w;
+      canvas.height = h;
+      var ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, w, h);
+      var dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+      return dataUrl.split(",")[1] || "";
+    }
+
+    async function requestGeminiGenerate(modelId, parts, maxTokens) {
+      if (typeof maxTokens === "undefined") maxTokens = 900;
+      var endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(modelId) + ":generateContent?key=" + encodeURIComponent(state.apiKey);
+      var response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: parts }],
+          generationConfig: {
+            temperature: 0.2,
+            maxOutputTokens: maxTokens
+          }
+        })
+      });
+
+      var data = await response.json().catch(function () { return {}; });
+      return { response: response, data: data };
+    }
+
+    async function resolveWorkingModel(parts, maxTokens) {
+      var primaryModel = sanitizeModelName(state.model);
+      var candidates = [primaryModel].concat(
+        ALLOWED_MODELS.filter(function (m) { return m !== primaryModel; })
+      );
+      var lastRes = null;
+
+      for (var i = 0; i < candidates.length; i++) {
+        var candidateId = candidates[i];
+        var resObj = await requestGeminiGenerate(candidateId, parts, maxTokens);
+        lastRes = resObj;
+        if (resObj.response.ok) {
+          if (candidateId !== state.model) {
+            state.model = candidateId;
+            modelSelect.value = candidateId;
+            saveConfig(false);
+          }
+          return { modelId: candidateId, response: resObj.response, data: resObj.data };
+        }
+        if (resObj.response.status !== 404) {
+          break;
+        }
+      }
+
+      return {
+        modelId: primaryModel,
+        response: lastRes ? lastRes.response : { ok: false, status: 404 },
+        data: lastRes ? lastRes.data : {}
+      };
+    }
+
+    async function callGeminiVision(base64Image, promptText, isDetail) {
+      if (typeof isDetail === "undefined") isDetail = false;
+      var maxTokens = isDetail ? 1024 : 600;
+      var parts = [
+        { text: promptText },
+        {
+          inline_data: {
+            mime_type: "image/jpeg",
+            data: base64Image
+          }
+        }
+      ];
+
+      var resolved = await resolveWorkingModel(parts, maxTokens);
+      var response = resolved.response;
+      var data = resolved.data;
+
+      if (!response.ok) {
+        var apiMsg = (data && data.error && data.error.message) ? data.error.message : ("HTTP " + response.status);
+        throw new Error("(" + response.status + ") " + apiMsg);
+      }
+
+      var text = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+      if (!text) {
+        throw new Error("Resposta vazia do modelo.");
+      }
+      return text.trim();
+    }
+
+    async function testApiConnection() {
+      saveConfig(false);
+      if (!state.apiKey) {
+        var msg = "Cole sua chave da API Gemini no campo acima antes de testar.";
+        resultTitle.textContent = "Chave da API vazia";
+        resultDesc.textContent = msg;
+        setStatus("Falta chave", "ATENÇÃO", "error");
+        speak(msg);
+        return;
+      }
+
+      setStatus("Testando API...", "TESTANDO", "busy");
+      resultTitle.textContent = "Testando conexão Gemini...";
+      resultDesc.textContent = "Verificando chave e modelo " + state.model + "...";
+
+      try {
+        var resolved = await resolveWorkingModel(
+          [{ text: "Responda apenas: Conexão ativa." }],
+          30
+        );
+        var response = resolved.response;
+        var data = resolved.data;
+        var activeModel = resolved.modelId;
+
+        if (!response.ok) {
+          var apiMsg = (data && data.error && data.error.message) ? data.error.message : ("HTTP " + response.status);
+          throw new Error("(" + response.status + ") " + apiMsg);
+        }
+
+        var reply = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text)
+          ? data.candidates[0].content.parts[0].text.trim()
+          : "OK";
+        resultTitle.textContent = "API Funcionando!";
+        resultDesc.textContent = "Modelo " + activeModel + " respondeu: '" + reply + "'. Já pode tocar no centro da tela para capturar.";
+        setStatus("API OK", "PRONTO", "ok");
+        vibrate([40, 60, 40]);
+        speak("Conexão com a API funcionando perfeitamente.");
+      } catch (err) {
+        var errMsg = "Erro no teste da API: " + err.message;
+        resultTitle.textContent = "Falha na API";
+        resultDesc.textContent = errMsg;
+        setStatus("Erro na API", "ATENÇÃO", "error");
+        vibrate([120, 60, 120]);
+        speak(errMsg);
+      }
+    }
+
+    async function analyze(isDetail) {
+      if (typeof isDetail === "undefined") isDetail = false;
+      if (state.isBusy) return;
+      saveConfig(false);
+
+      if (!state.simMode && !state.apiKey) {
+        var msg = "Cole sua chave da API Gemini nas configurações abaixo ou marque o Modo Simulação.";
+        resultTitle.textContent = "Chave da API necessária";
+        resultDesc.textContent = msg;
+        setStatus("Falta chave", "ATENÇÃO", "error");
+        speak(msg);
+        return;
+      }
+
+      var imgBase64 = (isDetail && state.lastImageBase64) ? state.lastImageBase64 : captureFrameBase64();
+      if (!imgBase64 && !state.simMode) {
+        var msg2 = "Câmera ainda inicializando. Aguarde um segundo e toque novamente.";
+        resultTitle.textContent = "Aguardando imagem";
+        resultDesc.textContent = msg2;
+        setStatus("Sem quadro", "ATENÇÃO", "error");
+        speak(msg2);
+        return;
+      }
+
+      state.lastImageBase64 = imgBase64;
+      state.isBusy = true;
+      vibrate(60);
+      setStatus(isDetail ? "Detalhando..." : "Analisando...", "LENDO", "busy");
+      resultTitle.textContent = isDetail ? "Detalhando leitura..." : "Analisando imagem...";
+      resultDesc.textContent = "Aguarde a descrição por voz.";
+      speak(isDetail ? "Detalhando." : "Analisando.");
+
+      try {
+        var outputText = "";
+        if (state.simMode) {
+          await new Promise(function (r) { setTimeout(r, 450); });
+          outputText = isDetail
+            ? SIM_RESPONSES[state.mode].detail
+            : SIM_RESPONSES[state.mode].short;
+        } else {
+          var prompt = isDetail
+            ? PROMPTS[state.mode].detail
+            : PROMPTS[state.mode].short;
+          outputText = await callGeminiVision(imgBase64, prompt, isDetail);
+        }
+
+        state.lastText = outputText;
+        resultTitle.textContent = MODE_LABELS[state.mode];
+        resultDesc.textContent = outputText;
+        setStatus("Concluído", "CONCLUÍDO", "ok");
+        vibrate([40, 60, 40]);
+        speak(outputText, true);
+      } catch (err) {
+        var errMsg = "Falha na resposta da visão: " + err.message;
+        resultTitle.textContent = "Tente novamente";
+        resultDesc.textContent = errMsg;
+        setStatus("Erro", "ATENÇÃO", "error");
+        vibrate([120, 60, 120]);
+        speak(errMsg, true);
+      } finally {
+        state.isBusy = false;
+      }
+    }
+
+    Array.prototype.forEach.call(modeButtons, function (btn) {
+      btn.addEventListener("click", function () {
+        Array.prototype.forEach.call(modeButtons, function (b) {
+          b.classList.remove("active");
+          b.setAttribute("aria-selected", "false");
+        });
+        btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
+        state.mode = btn.getAttribute("data-mode");
+        state.lastImageBase64 = "";
+        resultTitle.textContent = "Toque na tela (" + MODE_LABELS[state.mode] + ")";
+        resultDesc.textContent = "Aponte a câmera e toque no centro da tela para ouvir a descrição.";
+        setStatus("Pronto", "PRONTO", "ok");
+        vibrate(40);
+        speak("Modo " + MODE_LABELS[state.mode] + ".");
+      });
+    });
+
+    captureArea.addEventListener("click", function () { analyze(false); });
+    captureArea.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        analyze(false);
+      }
+    });
+
+    btnRepeat.addEventListener("click", function () {
+      vibrate(40);
+      speak(state.lastText, true);
+    });
+
+    btnDetail.addEventListener("click", function () { analyze(true); });
+
+    btnReset.addEventListener("click", async function () {
+      state.lastImageBase64 = "";
+      resultTitle.textContent = "Toque na tela (" + MODE_LABELS[state.mode] + ")";
+      resultDesc.textContent = "Pronto para nova captura. Aponte a câmera e toque na área central.";
+      setStatus("Pronto", "PRONTO", "ok");
+      vibrate(40);
+      speak("Pronto para nova captura.");
+      await initCamera();
+    });
+
+    apiKeyInput.addEventListener("input", function () { saveConfig(false); });
+    apiKeyInput.addEventListener("change", function () { saveConfig(false); });
+    apiKeyInput.addEventListener("blur", function () { saveConfig(false); });
+    modelSelect.addEventListener("change", function () { saveConfig(false); });
+    simModeInput.addEventListener("change", function () { saveConfig(false); });
+    rateInput.addEventListener("input", function () {
+      rateValue.textContent = parseFloat(rateInput.value).toFixed(2) + "x";
+      saveConfig(false);
+    });
+    btnTestApi.addEventListener("click", testApiConnection);
+    btnSave.addEventListener("click", function () { saveConfig(true); });
+
+    var deferredPrompt = null;
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      btnInstallPwa.style.display = "block";
+    });
+
+    btnInstallPwa.addEventListener("click", async function () {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      var choice = await deferredPrompt.userChoice;
+      if (choice && choice.outcome === "accepted") {
+        btnInstallPwa.style.display = "none";
+        speak("Aplicativo instalado na tela inicial.");
+      }
+      deferredPrompt = null;
+    });
+
+    window.addEventListener("appinstalled", function () {
+      btnInstallPwa.style.display = "none";
+      deferredPrompt = null;
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./service-worker.js").then(function (reg) {
+          if (reg && reg.update) reg.update();
+        }).catch(function () {});
+      });
+    }
+
+    loadConfig();
+    initCamera();
+  </script>
+</body>
+</html>
